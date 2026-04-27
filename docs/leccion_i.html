@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lección: DOMINANDO ROLLBACKS EN LIQUIBASE</title>
+    <title>Lección I: DOMINANDO ROLLBACKS EN LIQUIBASE</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -451,18 +451,26 @@
     <div class="lesson-container">
         <header class="lesson-header">
             <h1 class="lesson-title">↩️ DOMINANDO ROLLBACKS EN LIQUIBASE</h1>
-            <p class="lesson-subtitle">Reversión segura de cambios, mejores prácticas y estrategias de recuperación</p>
+            <p class="lesson-subtitle">Reversión segura de cambios en tu base de datos retail - Mejores prácticas y estrategias de recuperación</p>
         </header>
        
         <main class="lesson-content">
+            
+            <!-- INTRODUCCIÓN AL ESCENARIO RETAIL -->
+            <div class="success-note">
+                <h5>🏪 ESCENARIO DEL CURSO</h5>
+                <p>En esta lección trabajaremos sobre la base de datos <strong>retail_db</strong> que construimos en la Lección 0. Utilizaremos las tablas: <code>categorias</code>, <code>productos</code>, <code>clientes</code>, <code>ventas</code> y <code>detalle_ventas</code>.</p>
+                <p>Si aún no has configurado la base de datos, ejecuta: <code>./scripts/01_setup_retail_db.sh</code></p>
+            </div>
+
             <!-- OBJETIVOS DE APRENDIZAJE -->
             <section class="learning-objectives">
                 <h3>🎯 OBJETIVOS DE APRENDIZAJE</h3>
                 <ul>
-                    <li>Comprender qué son los rollbacks y por qué son esenciales en la gestión de bases de datos</li>
+                    <li>Comprender qué son los rollbacks y por qué son esenciales en la gestión de bases de datos retail</li>
                     <li>Dominar los diferentes tipos de rollback: por tag, por conteo, por fecha y personalizado</li>
-                    <li>Aprender a escribir rollbacks seguros y efectivos para cada tipo de changeset</li>
-                    <li>Identificar cuándo es apropiado hacer rollback y cuándo NO hacerlo</li>
+                    <li>Aprender a escribir rollbacks seguros para tablas como productos, clientes y ventas</li>
+                    <li>Identificar cuándo es apropiado hacer rollback y cuándo usar changesets correctivos</li>
                     <li>Implementar estrategias de recuperación ante fallos en producción</li>
                     <li>Aplicar mejores prácticas para minimizar riesgos en reversiones</li>
                 </ul>
@@ -475,23 +483,22 @@
                 <div class="rollback-card">
                     <h5>Definición</h5>
                     <p><strong>Rollback</strong> es la capacidad de deshacer cambios previamente aplicados a la base de datos de manera controlada y segura.</p>
-                    <p>Es como el "Ctrl+Z" de tu base de datos, pero mucho más poderoso y estructurado.</p>
+                    <p>Es como el "Ctrl+Z" de tu base de datos retail, pero mucho más poderoso y estructurado.</p>
                 </div>
                 
                 <div class="example-grid">
                     <div class="rollback-example">
-                        <h5>📦 Analogía: Construcción</h5>
-                        <p><strong>UPDATE (Construir)</strong> = Poner ladrillos<br>
-                        <strong>ROLLBACK (Deshacer)</strong> = Quitar ladrillos de forma ordenada</p>
-                        <p>Liquibase no solo "quita los ladrillos", sino que sabe exactamente cuáles poner y en qué orden para volver al estado anterior.</p>
+                        <h5>📦 Analogía: Inventario de tienda</h5>
+                        <p><strong>UPDATE (Agregar producto)</strong> = Añadir un nuevo SKU al catálogo<br>
+                        <strong>ROLLBACK (Reversión)</strong> = Eliminar ese SKU del catálogo de forma ordenada</p>
+                        <p>Liquibase no solo "elimina el producto", sino que sabe exactamente qué cambios deshacer y en qué orden.</p>
                     </div>
                     
                     <div class="rollback-example">
-                        <h5>💾 Analogía: Git</h5>
-                        <p><strong>git commit</strong> = changeset aplicado<br>
-                        <strong>git revert</strong> = rollback en Liquibase<br>
-                        <strong>git reset</strong> = rollbackCount en Liquibase</p>
-                        <p>Ambas herramientas permiten volver a estados anteriores de manera controlada.</p>
+                        <h5>💾 Analogía: Sistema de ventas</h5>
+                        <p><strong>Venta realizada</strong> = changeset aplicado<br>
+                        <strong>Cancelar venta</strong> = rollback en Liquibase</p>
+                        <p>Ambos permiten volver a estados anteriores de manera controlada, reversando el impacto.</p>
                     </div>
                 </div>
                 
@@ -507,13 +514,29 @@
                 
                 <table class="comparison-table">
                     <thead>
-                        <tr><th>Tipo</th><th>Comando</th><th>Uso recomendado</th><th>Velocidad</th></tr>
+                        <tr><th>Tipo</th><th>Comando</th><th>Uso recomendado para Retail</th><th>Velocidad</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>🏷️ Por Tag</strong></td><td><code>rollback &lt;tag&gt;</code></td><td>Revertir a un punto específico marcado</td><td>⚡ Rápido</td></tr>
-                        <tr><td><strong>🔢 Por Conteo</strong></td><td><code>rollbackCount &lt;N&gt;</code></td><td>Revertir últimos N changesets</td><td>⚡ Muy rápido</td></tr>
-                        <tr><td><strong>📅 Por Fecha</strong></td><td><code>rollbackToDate &lt;fecha&gt;</code></td><td>Revertir hasta fecha/hora específica</td><td>🐌 Lento</td></tr>
-                        <tr><td><strong>🔧 Personalizado</strong></td><td>Script custom</td><td>Casos especiales o complejos</td><td>🔧 Manual</td></tr>
+                        <tr><td><strong>🏷️ Por Tag</strong></td>
+                            <td><code>rollback &lt;tag&gt;</code></td>
+                            <td>Revertir a versión estable del catálogo</td>
+                            <td>⚡ Rápido</td>
+                        </tr>
+                        <tr><td><strong>🔢 Por Conteo</strong></td>
+                            <td><code>rollbackCount &lt;N&gt;</code></td>
+                            <td>Revertir últimas N promociones o ajustes</td>
+                            <td>⚡ Muy rápido</td>
+                        </tr>
+                        <tr><td><strong>📅 Por Fecha</strong></td>
+                            <td><code>rollbackToDate &lt;fecha&gt;</code></td>
+                            <td>Restaurar precios a como estaban ayer</td>
+                            <td>🐌 Lento</td>
+                        </tr>
+                        <tr><td><strong>🔧 Personalizado</strong></td>
+                            <td>Script custom</td>
+                            <td>Correcciones complejas de inventario</td>
+                            <td>🔧 Manual</td>
+                        </tr>
                     </tbody>
                 </table>
             </section>
@@ -524,39 +547,38 @@
                 
                 <div class="rollback-card">
                     <h5>¿Qué es un Tag?</h5>
-                    <p>Un tag es como un <strong>marcador</strong> o <strong>checkpoint</strong> en tu base de datos. Similar a un commit en Git o un punto de restauración en un videojuego.</p>
+                    <p>Un tag es como un <strong>marcador</strong> o <strong>checkpoint</strong> en tu base de datos. Similar a un "backup" antes de una campaña de descuentos.</p>
                     <p>Te permite volver exactamente a ese punto en el tiempo.</p>
                 </div>
                 
                 <div class="workflow-step">
                     <span class="workflow-step-number">1</span>
-                    <strong>CREAR UN TAG</strong>
-                    <div class="command-example">liquibase --url="jdbc:postgresql://localhost:5432/liquibase_demo" --username=liquibase_user --password=liquibase_pass --changelog-file=changelog_master.json tag v1.0</div>
-                    <p>El tag <span class="tag-demo">v1.0</span> queda registrado en la base de datos.</p>
+                    <strong>CREAR UN TAG (Ejemplo: antes de una promoción)</strong>
+                    <div class="command-example">liquibase --url="jdbc:postgresql://localhost:5432/retail_db" --username=retail_user --password=retail_pass --changelog-file=changelog_master.sql tag promocion-verano-2024</div>
+                    <p>El tag <span class="tag-demo">promocion-verano-2024</span> queda registrado en la base de datos.</p>
                 </div>
                 
                 <div class="workflow-step">
                     <span class="workflow-step-number">2</span>
                     <strong>VER TAGS EXISTENTES</strong>
-                    <div class="command-example"># Consultar tags en la base de datos
-SELECT * FROM databasechangelog WHERE tag IS NOT NULL;</div>
+                    <div class="command-example"># Consultar tags en la base de datos retail
+SELECT id, tag, dateexecuted FROM databasechangelog WHERE tag IS NOT NULL;</div>
                 </div>
                 
                 <div class="workflow-step">
                     <span class="workflow-step-number">3</span>
-                    <strong>ROLLBACK A UN TAG</strong>
-                    <div class="command-example">liquibase --url="jdbc:postgresql://localhost:5432/liquibase_demo" --username=liquibase_user --password=liquibase_pass --changelog-file=changelog_master.json rollback v1.0</div>
-                    <p>Esto revierte <strong>TODOS</strong> los changesets aplicados después del tag <code>v1.0</code>.</p>
+                    <strong>ROLLBACK A UN TAG (Cancelar promoción)</strong>
+                    <div class="command-example">liquibase --url="jdbc:postgresql://localhost:5432/retail_db" --username=retail_user --password=retail_pass --changelog-file=changelog_master.sql rollback promocion-verano-2024</div>
+                    <p>Esto revierte <strong>TODOS</strong> los changesets aplicados después del tag (ej: descuentos, nuevos precios).</p>
                 </div>
                 
                 <div class="best-practice">
-                    <h4>📌 BUENAS PRÁCTICAS CON TAGS</h4>
+                    <h4>📌 BUENAS PRÁCTICAS CON TAGS PARA RETAIL</h4>
                     <ul>
-                        <li>Crear tags antes de cambios importantes en producción</li>
-                        <li>Usar versionado semántico: v1.0, v1.1, v2.0</li>
-                        <li>Incluir fecha en el tag: release-2024-01-15</li>
-                        <li>Documentar qué representa cada tag</li>
-                        <li>Mantener un registro de tags en la documentación del proyecto</li>
+                        <li>Crear tags antes de cambios importantes: rebajas masivas, nuevos catálogos, cambios de precio</li>
+                        <li>Usar nombres descriptivos: pre-cyber-monday-2024, after-xmas-sale</li>
+                        <li>Incluir fecha en el tag: catálogo-enero-2024</li>
+                        <li>Documentar qué representa cada tag (qué promociones o cambios incluía)</li>
                     </ul>
                 </div>
             </section>
@@ -569,27 +591,27 @@ SELECT * FROM databasechangelog WHERE tag IS NOT NULL;</div>
                 
                 <div class="example-grid">
                     <div class="rollback-example">
-                        <h5>📋 Escenario</h5>
-                        <p>Has aplicado 5 changesets. El último (número 5) tiene un error.</p>
-                        <div class="command-example"># Revertir solo el último changeset
+                        <h5>📋 Escenario Retail</h5>
+                        <p>Has aplicado 3 changesets de ajuste de precios. El último tiene un error en productos electrónicos.</p>
+                        <div class="command-example"># Revertir solo el último cambio de precio
 liquibase rollbackCount 1
 
-# Revertir los últimos 3 changesets
+# Revertir los últimos 3 ajustes de inventario
 liquibase rollbackCount 3</div>
                     </div>
                     
                     <div class="rollback-example">
-                        <h5>📊 Orden de ejecución</h5>
-                        <p>Si tienes changesets aplicados en orden: 1 → 2 → 3 → 4 → 5</p>
-                        <p><code>rollbackCount 2</code> revertirá: 5, luego 4 (en ese orden)</p>
-                        <p><strong>Importante:</strong> Los rollbacks se ejecutan en orden inverso a como se aplicaron.</p>
+                        <h5>📊 Orden de ejecución en retail_db</h5>
+                        <p>Si tienes changesets aplicados: 1(crear productos) → 2(agregar stock) → 3(aplicar descuentos)</p>
+                        <p><code>rollbackCount 2</code> revertirá: 3(descuentos), luego 2(stock) ¡en ese orden!</p>
+                        <p><strong>Importante:</strong> El producto base (tabla productos) se mantiene.</p>
                     </div>
                 </div>
                 
                 <div class="warning-note">
-                    <h5>⚠️ PRECAUCIÓN</h5>
-                    <p><code>rollbackCount</code> NO te permite elegir un changeset específico del medio. Solo revierte desde el final hacia atrás.</p>
-                    <p>Para revertir un changeset específico, debes usar tags o crear un changeset correctivo.</p>
+                    <h5>⚠️ PRECAUCIÓN PARA SISTEMAS RETAIL</h5>
+                    <p><code>rollbackCount</code> NO te permite elegir un changeset específico del medio (ej: revertir solo un descuento pero no un ajuste de stock).</p>
+                    <p>Para revertir un changeset específico en ventas o productos, usa tags o crea un changeset correctivo.</p>
                 </div>
             </section>
 
@@ -597,306 +619,266 @@ liquibase rollbackCount 3</div>
             <section class="concept-section">
                 <h3>📅 ROLLBACK POR FECHA (rollbackToDate)</h3>
                 
-                <p>Revierte todos los changesets aplicados después de una fecha y hora específica.</p>
+                <p>Revierte todos los changesets aplicados después de una fecha y hora específica. Útil para restaurar precios a como estaban antes de una promoción fallida.</p>
                 
                 <div class="workflow-step">
                     <span class="workflow-step-number">📝</span>
-                    <strong>EJEMPLOS</strong>
-                    <div class="command-example"># Revertir cambios aplicados después del 15 de enero de 2024
+                    <strong>EJEMPLOS PRÁCTICOS PARA RETAIL</strong>
+                    <div class="command-example"># Revertir cambios de precio aplicados después del 15 de enero
 liquibase rollbackToDate "2024-01-15"
 
-# Revertir cambios después de una fecha y hora específica
-liquibase rollbackToDate "2024-01-15 14:30:00"
+# Revertir ajustes de inventario de hoy (volver a existencias de ayer)
+liquibase rollbackToDate "yesterday"
 
-# Revertir todo lo de hoy (volver a como estaba ayer)
-liquibase rollbackToDate "yesterday"</div>
+# Revertir catálogo a como estaba antes de las 10 AM
+liquibase rollbackToDate "2024-01-20 10:00:00"</div>
                 </div>
                 
                 <div class="danger-note">
-                    <h5>⚠️ PRECAUCIÓN CON FECHAS</h5>
-                    <p>Si varios desarrolladores trabajan en diferentes husos horarios, las fechas pueden ser engañosas. Usa tags para mayor precisión.</p>
-                    <p>Formato recomendado: <code>YYYY-MM-DD HH:MM:SS</code> usando la zona horaria del servidor.</p>
+                    <h5>⚠️ PRECAUCIÓN CON VENTAS</h5>
+                    <p>Si la fecha incluye ventas ya registradas, <strong>NO USES ROLLBACK POR FECHA</strong>. Prefiere un changeset correctivo.</p>
+                    <p>Formato recomendado para México (CDMX): <code>YYYY-MM-DD HH:MM:SS</code> usando zona horaria local.</p>
                 </div>
             </section>
 
-            <!-- CÓMO ESCRIBIR ROLLBACKS -->
+            <!-- CÓMO ESCRIBIR ROLLBACKS (CON TABLAS RETAIL) -->
             <section class="concept-section">
-                <h3>✍️ CÓMO ESCRIBIR ROLLBACKS EN CHANGESETS</h3>
+                <h3>✍️ CÓMO ESCRIBIR ROLLBACKS EN CHANGESETS RETAIL</h3>
                 
                 <div class="tab-container">
                     <div class="tab-buttons">
                         <button class="tab-button active" data-tab="rollback-create">CREATE TABLE</button>
                         <button class="tab-button" data-tab="rollback-alter">ALTER TABLE</button>
                         <button class="tab-button" data-tab="rollback-insert">INSERT/DATA</button>
+                        <button class="tab-button" data-tab="rollback-price">PRECIOS/DESCUENTOS</button>
                         <button class="tab-button" data-tab="rollback-index">INDEX/CONSTRAINT</button>
-                        <button class="tab-button" data-tab="rollback-advanced">AVANZADOS</button>
                     </div>
                     
                     <div class="tab-content active" id="rollback-create">
                         <div class="rollback-example">
-                            <h5>CREATE TABLE</h5>
+                            <h5>CREATE TABLE - Categorías (tabla de retail)</h5>
                             <div class="code-block">-- liquibase formatted sql
--- changeset instructor:rollback:001-1
--- comment: Crear tabla de clientes
-CREATE TABLE IF NOT EXISTS clientes (
+-- changeset retail-admin:rollback:001-1
+-- comment: Crear tabla de subcategorías para retail
+CREATE TABLE IF NOT EXISTS subcategorias (
     id SERIAL PRIMARY KEY,
+    categoria_id INTEGER NOT NULL,
     nombre VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    activo BOOLEAN DEFAULT TRUE
 );
 
--- rollback DROP TABLE IF EXISTS clientes;</div>
-                            <p><strong>Explicación:</strong> El rollback simplemente elimina la tabla creada.</p>
+-- rollback DROP TABLE IF EXISTS subcategorias CASCADE;</div>
+                            <p><strong>Explicación:</strong> El rollback elimina completamente la tabla de subcategorías.</p>
                         </div>
                     </div>
                     
                     <div class="tab-content" id="rollback-alter">
                         <div class="rollback-example">
-                            <h5>ALTER TABLE - Agregar Columna</h5>
-                            <div class="code-block">-- changeset instructor:rollback:002-1
-ALTER TABLE clientes ADD COLUMN telefono VARCHAR(15);
+                            <h5>ALTER TABLE - Agregar columna a PRODUCTOS</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:002-1
+ALTER TABLE productos ADD COLUMN codigo_barras VARCHAR(50);
 
--- rollback ALTER TABLE clientes DROP COLUMN telefono;</div>
+-- rollback ALTER TABLE productos DROP COLUMN codigo_barras;</div>
                         </div>
                         <div class="rollback-example">
-                            <h5>ALTER TABLE - Renombrar Columna</h5>
-                            <div class="code-block">-- changeset instructor:rollback:002-2
-ALTER TABLE clientes RENAME COLUMN nombre TO nombre_completo;
+                            <h5>ALTER TABLE - Renombrar columna en CLIENTES</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:002-2
+ALTER TABLE clientes RENAME COLUMN puntos_fidelidad TO puntos_acumulados;
 
--- rollback ALTER TABLE clientes RENAME COLUMN nombre_completo TO nombre;</div>
+-- rollback ALTER TABLE clientes RENAME COLUMN puntos_acumulados TO puntos_fidelidad;</div>
                         </div>
                         <div class="rollback-example">
-                            <h5>ALTER TABLE - Modificar Tipo</h5>
-                            <div class="code-block">-- changeset instructor:rollback:002-3
-ALTER TABLE clientes ALTER COLUMN telefono TYPE VARCHAR(20);
+                            <h5>ALTER TABLE - Modificar tipo de PRECIO</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:002-3
+ALTER TABLE productos ALTER COLUMN precio_venta TYPE DECIMAL(15,4);
 
--- rollback ALTER TABLE clientes ALTER COLUMN telefono TYPE VARCHAR(15);</div>
+-- rollback ALTER TABLE productos ALTER COLUMN precio_venta TYPE DECIMAL(12,2);</div>
+                        </div>
+                        <div class="rollback-example">
+                            <h5>ALTER TABLE - Agregar columna con DEFAULT</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:002-4
+ALTER TABLE ventas ADD COLUMN metodo_pago_detalle VARCHAR(50) DEFAULT 'EFECTIVO';
+
+-- rollback ALTER TABLE ventas DROP COLUMN metodo_pago_detalle;</div>
                         </div>
                     </div>
                     
                     <div class="tab-content" id="rollback-insert">
                         <div class="rollback-example">
-                            <h5>INSERT de Datos</h5>
-                            <div class="code-block">-- changeset instructor:rollback:003-1
-INSERT INTO clientes (nombre, email) VALUES
-('Juan Pérez', 'juan@empresa.com'),
-('María García', 'maria@empresa.com');
+                            <h5>INSERT de Productos Nuevos</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:003-1
+INSERT INTO productos (sku, nombre, precio_venta, categoria_id) VALUES
+('PROD-NUEVO-001', 'Teclado Mecánico RGB', 899.99, 1),
+('PROD-NUEVO-002', 'Mouse Gamer Pro', 499.99, 1);
 
--- rollback DELETE FROM clientes WHERE email IN ('juan@empresa.com', 'maria@empresa.com');</div>
+-- rollback DELETE FROM productos WHERE sku IN ('PROD-NUEVO-001', 'PROD-NUEVO-002');</div>
                         </div>
                         <div class="rollback-example">
-                            <h5>LOAD DATA (archivo CSV)</h5>
-                            <div class="code-block">-- changeset instructor:rollback:003-2
-LOAD DATA LOCAL INFILE 'data/clientes.csv' INTO TABLE clientes;
+                            <h5>INSERT de Clientes VIP</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:003-2
+INSERT INTO clientes (nombre, apellido, email, es_vip) VALUES
+('Carlos', 'Slim', 'carlos@ejemplo.com', true),
+('Maria', 'Aramburu', 'maria@ejemplo.com', true);
 
--- rollback: DELETE FROM clientes WHERE id >= (SELECT MIN(id) FROM clientes WHERE created_at > NOW() - INTERVAL '1 hour');</div>
+-- rollback DELETE FROM clientes WHERE email IN ('carlos@ejemplo.com', 'maria@ejemplo.com');</div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="rollback-price">
+                        <div class="rollback-example">
+                            <h5>ACTUALIZACIÓN MASIVA DE PRECIOS</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:004-1
+-- comment: Aplicar 15% de descuento a toda la categoría Electrónicos
+UPDATE productos 
+SET precio_venta = precio_venta * 0.85
+WHERE categoria_id = 1;
+
+-- rollback UPDATE productos 
+-- SET precio_venta = precio_venta / 0.85
+-- WHERE categoria_id = 1;</div>
+                            <p><strong>Cuidado:</strong> Este rollback solo es preciso si NO hubo otros cambios de precio entremedio.</p>
+                        </div>
+                        <div class="rollback-example">
+                            <h5>AJUSTE DE STOCK (inventario)</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:004-2
+-- comment: Ajustar stock por inventario físico detectado
+UPDATE productos 
+SET stock_actual = 150
+WHERE sku = 'PROD-001';
+
+-- rollback UPDATE productos 
+-- SET stock_actual = 15
+-- WHERE sku = 'PROD-001';</div>
                         </div>
                     </div>
                     
                     <div class="tab-content" id="rollback-index">
                         <div class="rollback-example">
-                            <h5>CREATE INDEX</h5>
-                            <div class="code-block">-- changeset instructor:rollback:004-1
-CREATE INDEX idx_clientes_email ON clientes(email);
+                            <h5>CREATE INDEX en PRODUCTOS</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:005-1
+CREATE INDEX idx_productos_precio_venta ON productos(precio_venta);
 
--- rollback DROP INDEX idx_clientes_email;</div>
+-- rollback DROP INDEX idx_productos_precio_venta;</div>
                         </div>
                         <div class="rollback-example">
-                            <h5>CREATE UNIQUE CONSTRAINT</h5>
-                            <div class="code-block">-- changeset instructor:rollback:004-2
-ALTER TABLE clientes ADD CONSTRAINT uk_clientes_email UNIQUE(email);
+                            <h5>CREATE UNIQUE INDEX en CLIENTES</h5>
+                            <div class="code-block">-- changeset retail-admin:rollback:005-2
+ALTER TABLE clientes ADD CONSTRAINT uk_clientes_documento UNIQUE(documento_identidad);
 
--- rollback ALTER TABLE clientes DROP CONSTRAINT uk_clientes_email;</div>
-                        </div>
-                    </div>
-                    
-                    <div class="tab-content" id="rollback-advanced">
-                        <div class="rollback-example">
-                            <h5>CREATE VIEW</h5>
-                            <div class="code-block">-- changeset instructor:rollback:005-1
-CREATE VIEW clientes_activos AS
-SELECT id, nombre, email FROM clientes WHERE activo = true;
-
--- rollback DROP VIEW IF EXISTS clientes_activos;</div>
-                        </div>
-                        <div class="rollback-example">
-                            <h5>CREATE FUNCTION</h5>
-                            <div class="code-block">-- changeset instructor:rollback:005-2
-CREATE FUNCTION calcular_total(precio DECIMAL, cantidad INT) 
-RETURNS DECIMAL AS $$
-BEGIN
-    RETURN precio * cantidad;
-END;
-$$ LANGUAGE plpgsql;
-
--- rollback DROP FUNCTION IF EXISTS calcular_total(DECIMAL, INT);</div>
+-- rollback ALTER TABLE clientes DROP CONSTRAINT uk_clientes_documento;</div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- QUÉ HACER CUANDO NO HAY ROLLBACK -->
+            <!-- ROLLBACK PELIGROSO EN RETAIL -->
             <section class="concept-section">
-                <h3>🚨 ¿QUÉ PASA SI UN CHANGESET NO TIENE ROLLBACK?</h3>
+                <h3>⚠️ ROLLBACKS PELIGROSOS EN SISTEMAS RETAIL</h3>
                 
                 <div class="danger-note">
-                    <h5>¡IMPORTANTE!</h5>
-                    <p>Si ejecutas <code>rollback</code> y un changeset no tiene definido su rollback, Liquibase <strong>DETIENE</strong> la operación y muestra un error.</p>
-                    <div class="command-example">ERROR: No rollback for changeset 'instructor:demo:003-1'</div>
-                </div>
-                
-                <div class="workflow-step">
-                    <span class="workflow-step-number">🔧</span>
-                    <strong>SOLUCIÓN 1: Agregar rollback faltante</strong>
-                    <div class="code-block">-- Cambiar el changeset existente para agregar rollback
--- changeset instructor:demo:003-1
-INSERT INTO users (username) VALUES ('test');
+                    <h5>¡NUNCA hagas rollback de estos cambios en producción!</h5>
+                    <div class="code-block">-- ❌ PELIGROSO: DELETE masivo de ventas
+DELETE FROM detalle_ventas WHERE venta_id IN (SELECT id FROM ventas WHERE fecha_venta < '2024-01-01');
 
--- rollback DELETE FROM users WHERE username = 'test';</div>
-                </div>
-                
-                <div class="workflow-step">
-                    <span class="workflow-step-number">🔧</span>
-                    <strong>SOLUCIÓN 2: Usar rollback con TAG</strong>
-                    <p>Si no puedes modificar el changeset, crea un tag antes del changeset problemático y rollback al tag.</p>
-                </div>
-                
-                <div class="workflow-step">
-                    <span class="workflow-step-number">🔧</span>
-                    <strong>SOLUCIÓN 3: Crear changeset correctivo</strong>
-                    <p>En lugar de rollback, crea un nuevo changeset que corrija el problema.</p>
-                </div>
-            </section>
+-- rollback: Los datos de ventas se perderían para siempre
 
-            <!-- EJEMPLOS PRÁCTICOS COMPLETOS -->
-            <section class="concept-section">
-                <h3>📚 EJEMPLOS PRÁCTICOS COMPLETOS</h3>
-                
-                <div class="tab-container">
-                    <div class="tab-buttons">
-                        <button class="tab-button active" data-tab="ejemplo1">Ejemplo 1: Migración Simple</button>
-                        <button class="tab-button" data-tab="ejemplo2">Ejemplo 2: Migración con Datos</button>
-                        <button class="tab-button" data-tab="ejemplo3">Ejemplo 3: Cambio Estructural</button>
-                    </div>
-                    
-                    <div class="tab-content active" id="ejemplo1">
-                        <div class="rollback-card">
-                            <h5>📋 Escenario: Agregar columna a tabla existente</h5>
-                            <div class="code-block">-- liquibase formatted sql
--- changeset desarrollador:rollback:ejemplo-1
--- comment: Agregar columna 'nivel' a tabla usuarios
-ALTER TABLE usuarios ADD COLUMN nivel VARCHAR(20) DEFAULT 'basico';
+-- ❌ PELIGROSO: DROP TABLE importante
+DROP TABLE historial_precios;
 
--- rollback ALTER TABLE usuarios DROP COLUMN nivel;</div>
-                            <p><strong>Verificación:</strong> El rollback es seguro porque no hay dependencias.</p>
-                        </div>
-                    </div>
-                    
-                    <div class="tab-content" id="ejemplo2">
-                        <div class="rollback-card">
-                            <h5>📋 Escenario: Insertar datos con dependencia</h5>
-                            <div class="code-block">-- liquibase formatted sql
--- changeset desarrollador:rollback:ejemplo-2
--- comment: Insertar roles del sistema
-INSERT INTO roles (nombre, descripcion) VALUES
-('ADMIN', 'Administrador del sistema'),
-('USER', 'Usuario estándar'),
-('GUEST', 'Invitado');
+-- rollback: Se perdería el historial de cambios de precio
 
--- rollback DELETE FROM roles WHERE nombre IN ('ADMIN', 'USER', 'GUEST');</div>
-                            <p><strong>Verificación:</strong> El rollback elimina SOLO los registros insertados.</p>
-                        </div>
-                    </div>
-                    
-                    <div class="tab-content" id="ejemplo3">
-                        <div class="rollback-card">
-                            <h5>📋 Escenario: Cambio complejo con backup</h5>
-                            <div class="code-block">-- liquibase formatted sql
--- changeset desarrollador:rollback:ejemplo-3
--- comment: Cambiar tipo de columna ID de INT a UUID
+-- ❌ PELIGROSO: TRUNCATE de tabla transaccional
+TRUNCATE TABLE ventas;
 
--- PASO 1: Backup de datos existentes
-CREATE TABLE usuarios_backup AS SELECT * FROM usuarios;
-
--- PASO 2: Agregar nueva columna UUID
-ALTER TABLE usuarios ADD COLUMN new_id UUID DEFAULT gen_random_uuid();
-
--- PASO 3: Migrar datos (relación temporal)
-ALTER TABLE usuarios ADD COLUMN old_id INTEGER;
-UPDATE usuarios SET old_id = id;
-
--- rollback: DROP TABLE IF EXISTS usuarios;
--- rollback: ALTER TABLE usuarios RENAME TO usuarios_old;
--- rollback: CREATE TABLE usuarios AS SELECT * FROM usuarios_backup;
--- rollback: DROP TABLE usuarios_backup;</div>
-                            <p><strong>Nota:</strong> Rollbacks complejos requieren múltiples instrucciones.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- CUÁNDO NO HACER ROLLBACK -->
-            <section class="concept-section">
-                <h3>❌ ¿CUÁNDO NO DEBES HACER ROLLBACK?</h3>
-                
-                <div class="example-grid">
-                    <div class="scenario-card">
-                        <div class="scenario-title">ESCENARIO 1: Producción con datos nuevos</div>
-                        <p><strong>Problema:</strong> Un changeset creó una tabla, y usuarios ya insertaron datos en ella.</p>
-                        <p><strong>¿Rollback?</strong> ❌ NO. Perderías datos de producción.</p>
-                        <p><strong>Solución:</strong> Crear changeset correctivo.</p>
-                    </div>
-                    
-                    <div class="scenario-card">
-                        <div class="scenario-title">ESCENARIO 2: Cambios dependientes</div>
-                        <p><strong>Problema:</strong> El changeset que quieres revertir tiene dependencias de otros changesets.</p>
-                        <p><strong>¿Rollback?</strong> ❌ NO. Podrías romper la integridad referencial.</p>
-                        <p><strong>Solución:</strong> Revertir en orden inverso o crear cambios correctivos.</p>
-                    </div>
-                    
-                    <div class="scenario-card">
-                        <div class="scenario-title">ESCENARIO 3: Cambios muy antiguos</div>
-                        <p><strong>Problema:</strong> El changeset se aplicó hace semanas/meses.</p>
-                        <p><strong>¿Rollback?</strong> ❌ NO. La base de datos evolucionó desde entonces.</p>
-                        <p><strong>Solución:</strong> Crear changeset que modifique/elimine lo problemático.</p>
-                    </div>
-                    
-                    <div class="scenario-card">
-                        <div class="scenario-title">ESCENARIO 4: Sin rollback definido</div>
-                        <p><strong>Problema:</strong> El changeset no tiene instrucciones de rollback.</p>
-                        <p><strong>¿Rollback?</strong> ❌ NO. Liquibase fallará.</p>
-                        <p><strong>Solución:</strong> Agregar rollback al changeset o crear changeset correctivo.</p>
-                    </div>
+-- rollback: ¡TODAS las ventas desaparecerían!</div>
                 </div>
                 
                 <div class="success-note">
-                    <h5>✅ REGLA DE ORO</h5>
-                    <p><strong>"En producción, prefiere AVANZAR (nuevo changeset correctivo) en lugar de REVERTIR (rollback)"</strong></p>
-                    <p>Los rollbacks son excelentes para desarrollo y testing. En producción, los cambios correctivos preservan los datos y mantienen el historial.</p>
+                    <h5>✅ ALTERNATIVA SEGURA</h5>
+                    <p>Para operaciones destructivas en retail, usa <strong>soft delete</strong> o <strong>tablas de auditoría</strong>:</p>
+                    <div class="code-block">-- Cambio seguro: marcar como inactivo en lugar de eliminar
+ALTER TABLE productos ADD COLUMN activo BOOLEAN DEFAULT TRUE;
+UPDATE productos SET activo = false WHERE id IN (1,2,3);
+
+-- rollback: UPDATE productos SET activo = true WHERE id IN (1,2,3);</div>
                 </div>
             </section>
 
-            <!-- ESTRATEGIA DE RECUPERACIÓN -->
+            <!-- EJEMPLO PRÁCTICO: PROMOCIÓN FALLIDA -->
             <section class="concept-section">
-                <h3>🛠️ ESTRATEGIA DE RECUPERACIÓN ANTE FALLOS</h3>
+                <h3>📚 CASO PRÁCTICO: PROMOCIÓN DE VERANO FALLIDA</h3>
+                
+                <div class="rollback-card">
+                    <h5>📋 Escenario</h5>
+                    <p>Tu equipo de e-commerce aplicó un 30% de descuento en toda la categoría "Electrónicos". Después de 2 horas, notan que el margen de ganancia es negativo para algunos productos.</p>
+                    <p><strong>Cambio aplicado en producción:</strong></p>
+                    <div class="code-block">-- changeset retail-admin:promo:20240715-001
+-- comment: Descuento 30% categoría Electrónicos
+UPDATE productos 
+SET precio_venta = precio_venta * 0.70
+WHERE categoria_id = 1;</div>
+                    <p><strong>Problema:</strong> Algunos productos ya tenían descuento previo, ahora el margen es negativo.</p>
+                </div>
+                
+                <div class="example-grid">
+                    <div class="rollback-example">
+                        <h5>Opción A: Rollback directo (solo si NO hay nuevas ventas)</h5>
+                        <div class="command-example"># Si no hay ventas registradas durante la promoción
+liquibase rollbackCount 1</div>
+                        <p class="danger-note" style="margin-top: 10px;">⚠️ Riesgo: Si hubo ventas, los precios históricos quedarían inconsistentes.</p>
+                    </div>
+                    
+                    <div class="rollback-example">
+                        <h5>✅ Opción B: Changeset correctivo (RECOMENDADO)</h5>
+                        <div class="code-block">-- changeset retail-admin:correccion:20240715-002
+-- comment: Corregir precios post-promoción fallida
+
+-- Backup de precios afectados
+CREATE TABLE precios_respaldo AS
+SELECT id, precio_venta FROM productos
+WHERE categoria_id = 1;
+
+-- Restaurar precios originales desde backup anterior
+UPDATE productos p
+SET precio_venta = b.precio_original
+FROM precios_backup b
+WHERE p.id = b.id;
+
+-- Aplicar descuento menor (10% en lugar de 30%)
+UPDATE productos
+SET precio_venta = precio_venta * 0.90
+WHERE categoria_id = 1;
+
+-- rollback (si necesitas deshacer esta corrección)
+-- UPDATE productos p
+-- SET precio_venta = b.precio_venta
+-- FROM precios_respaldo b
+-- WHERE p.id = b.id;</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ESTRATEGIA DE RECUPERACIÓN PARA RETAIL -->
+            <section class="concept-section">
+                <h3>🛠️ ESTRATEGIA DE RECUPERACIÓN PARA SISTEMAS RETAIL</h3>
                 
                 <div class="workflow-step">
                     <span class="workflow-step-number">1</span>
                     <strong>DETECTAR EL PROBLEMA</strong>
-                    <div class="command-example"># Ver historial de cambios recientes
-liquibase --url="jdbc:postgresql://localhost:5432/liquibase_demo" --username=liquibase_user --password=liquibase_pass --changelog-file=changelog_master.json history
-
-# Ver cambios pendientes y aplicados
-liquibase status --verbose</div>
+                    <div class="command-example"># Ver historial de cambios en precios
+SELECT id, author, comments, dateexecuted 
+FROM databasechangelog 
+WHERE comments LIKE '%precio%' OR comments LIKE '%descuento%'
+ORDER BY dateexecuted DESC;</div>
                 </div>
                 
                 <div class="workflow-step">
                     <span class="workflow-step-number">2</span>
-                    <strong>EVALUAR EL IMPACTO</strong>
+                    <strong>EVALUAR EL IMPACTO EN NEGOCIO</strong>
                     <ul style="margin-left: 40px; margin-top: 10px;">
-                        <li>¿Hay datos nuevos afectados?</li>
-                        <li>¿Hay otros cambios dependientes?</li>
-                        <li>¿Es crítico o se puede corregir con nuevo changeset?</li>
+                        <li>¿Hay ventas realizadas con los precios incorrectos?</li>
+                        <li>¿El inventario ya se ajustó basado en esos precios?</li>
+                        <li>¿Hay promociones activas dependientes?</li>
                     </ul>
                 </div>
                 
@@ -906,205 +888,132 @@ liquibase status --verbose</div>
                     <div class="example-grid" style="margin-top: 15px;">
                         <div class="rollback-example">
                             <h5>Opción A: Rollback directo</h5>
-                            <p>Solo si: cambios recientes, sin datos nuevos, ambiente no productivo.</p>
-                            <div class="command-example">liquibase rollbackCount 1</div>
+                            <p>Solo si: cambios recientes, sin ventas intermedias, ambiente staging.</p>
                         </div>
                         <div class="rollback-example">
                             <h5>Opción B: Rollback a tag</h5>
-                            <p>Si tienes un tag previo al cambio problemático.</p>
-                            <div class="command-example">liquibase rollback v1.0</div>
+                            <p>Si tienes tag "precios-estables" previo a la promoción.</p>
                         </div>
                         <div class="rollback-example">
-                            <h5>Opción C: Changeset correctivo</h5>
-                            <p>La opción más segura para producción.</p>
-                            <div class="command-example">liquibase update</div>
+                            <h5>✅ Opción C: Changeset correctivo</h5>
+                            <p>La opción más segura para producción retail.</p>
                         </div>
                     </div>
                 </div>
-                
-                <div class="workflow-step">
-                    <span class="workflow-step-number">4</span>
-                    <strong>EJECUTAR Y VERIFICAR</strong>
-                    <div class="command-example"># Verificar estado después de la recuperación
-liquibase status
-liquibase history</div>
-                </div>
             </section>
 
-            <!-- CHANGESET CORRECTIVO VS ROLLBACK -->
-            <section class="concept-section">
-                <h3>⚖️ CHANGESET CORRECTIVO vs ROLLBACK</h3>
-                
-                <table class="comparison-table">
-                    <thead>
-                        <tr><th>Aspecto</th><th>Rollback</th><th>Changeset Correctivo</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td><strong>Pérdida de datos</strong></td><td>⚠️ Posible (si hay inserts nuevos)</td><td>✅ Preserva datos existentes</td></tr>
-                        <tr><td><strong>Historial</strong></td><td>⚠️ "Borra" la historia de cambios</td><td>✅ Mantiene historial completo</td></tr>
-                        <tr><td><strong>Seguridad</strong></td><td>⚠️ Riesgo en producción</td><td>✅ Seguro en producción</td></tr>
-                        <tr><td><strong>Complejidad</strong></td><td>✅ Simple (un comando)</td><td>⚠️ Requiere escribir nuevo SQL</td></tr>
-                        <tr><td><strong>Velocidad</strong></td><td>⚡ Inmediato</td><td>🐌 Requiere despliegue adicional</td></tr>
-                    </tbody>
-                </table>
-                
-                <div class="best-practice">
-                    <h4>📌 RECOMENDACIÓN</h4>
-                    <ul>
-                        <li><strong>Desarrollo/Testing:</strong> Usa rollback libremente para iterar rápido</li>
-                        <li><strong>Staging/QA:</strong> Rollback controlado, con tags</li>
-                        <li><strong>Producción:</strong> SIEMPRE prefiere changeset correctivo</li>
-                    </ul>
-                </div>
-            </section>
-
-            <!-- EJEMPLO DE CHANGESET CORRECTIVO -->
-            <section class="concept-section">
-                <h3>🔧 EJEMPLO: CHANGESET CORRECTIVO EN PRODUCCIÓN</h3>
-                
-                <div class="rollback-card">
-                    <h5>Escenario: Se agregó una columna con tipo incorrecto</h5>
-                    <div class="code-block">-- changeset instructor:error:001-1 (ya aplicado)
-ALTER TABLE productos ADD COLUMN precio VARCHAR(20);  -- ¡Error! debería ser DECIMAL</div>
-                    
-                    <h5>Solución CORRECTA (nuevo changeset):</h5>
-                    <div class="code-block">-- liquibase formatted sql
--- changeset instructor:correccion:001-2
--- comment: Corregir tipo de columna precio de VARCHAR a DECIMAL
-
--- Paso 1: Crear columna temporal
-ALTER TABLE productos ADD COLUMN precio_tmp DECIMAL(10,2);
-
--- Paso 2: Migrar datos (convertir de texto a número)
-UPDATE productos SET precio_tmp = precio::DECIMAL WHERE precio ~ '^[0-9.]+$';
-
--- Paso 3: Eliminar columna incorrecta
-ALTER TABLE productos DROP COLUMN precio;
-
--- Paso 4: Renombrar columna temporal
-ALTER TABLE productos RENAME COLUMN precio_tmp TO precio;
-
--- Paso 5: Agregar NOT NULL si corresponde
-ALTER TABLE productos ALTER COLUMN precio SET NOT NULL;
-
--- rollback (del changeset correctivo)
--- ALTER TABLE productos ADD COLUMN precio VARCHAR(20);
--- UPDATE productos SET precio = precio_tmp::VARCHAR;
--- ALTER TABLE productos DROP COLUMN precio_tmp;</div>
-                    <p><strong>Ventaja:</strong> Los datos existentes se preservan y no hay downtime.</p>
-                </div>
-            </section>
-
-            <!-- MEJORES PRÁCTICAS -->
+            <!-- MEJORES PRÁCTICAS PARA RETAIL -->
             <section class="best-practice">
-                <h3>⭐ MEJORES PRÁCTICAS PARA ROLLBACKS</h3>
+                <h3>⭐ MEJORES PRÁCTICAS PARA ROLLBACKS EN RETAIL</h3>
                 <ul>
-                    <li><strong>Siempre definir rollback:</strong> Todo changeset debe tener su contraparte de reversión</li>
-                    <li><strong>Usar tags estratégicamente:</strong> Antes de despliegues importantes, antes de cambios estructurales</li>
+                    <li><strong>Siempre definir rollback:</strong> Todo cambio de precio, stock o catálogo debe tener reversión</li>
+                    <li><strong>Usar tags estratégicamente:</strong> Antes de campañas (Black Friday, Cyber Monday, Rebajas)</li>
                     <li><strong>Probar rollbacks localmente:</strong> Verifica que funcionan antes de subir a producción</li>
-                    <li><strong>Rollbacks atómicos:</strong> Un rollback debe deshacer EXACTAMENTE lo que el changeset hizo</li>
-                    <li><strong>Documentar rollbacks complejos:</strong> Explica qué hace cada instrucción</li>
-                    <li><strong>Mantener changelogs limpios:</strong> No modificar changesets ya aplicados, crear nuevos</li>
-                    <li><strong>Tener plan de contingencia:</strong> Documentar procedimiento de rollback por ambiente</li>
-                    <li><strong>Monitorear después del rollback:</strong> Verificar integridad de datos y aplicaciones</li>
+                    <li><strong>Rollbacks atómicos:</strong> Un cambio de precio debe revertirse exactamente como se aplicó</li>
+                    <li><strong>Documentar cambios de precio:</strong> Incluir en comments el porcentaje y productos afectados</li>
+                    <li><strong>Backup antes de promociones:</strong> Exportar precios originales antes de descuentos masivos</li>
+                    <li><strong>Monitorear después del rollback:</strong> Verificar que ningún precio quedó inconsistente</li>
                 </ul>
             </section>
 
-            <!-- ACTIVIDAD PRÁCTICA -->
+            <!-- ACTIVIDAD PRÁCTICA RETAIL -->
             <section class="activity">
-                <h3>🧪 ACTIVIDAD PRÁCTICA</h3>
-                <p><strong>Ejercicio:</strong> Dado el siguiente escenario, implementa la solución apropiada:</p>
+                <h3>🧪 ACTIVIDAD PRÁCTICA - CASO RETAIL</h3>
+                <p><strong>Escenario:</strong> Tu equipo aplicó un descuento del 25% a toda la categoría "Electrónicos" (categoria_id=1).</p>
                 
                 <div class="rollback-card">
-                    <h5>📋 ESCENARIO</h5>
-                    <p>Tu equipo aplicó en producción el siguiente changeset:</p>
-                    <div class="code-block">-- changeset dev:prod:20240115-001
-ALTER TABLE usuarios ADD COLUMN telefono VARCHAR(10);  -- ¡Error! necesita VARCHAR(15)</div>
-                    <p>El changeset ya está aplicado y 1000 usuarios ya ingresaron su teléfono (algunos con 10+ dígitos que se truncaron).</p>
+                    <h5>📋 SITUACIÓN ACTUAL</h5>
+                    <div class="code-block">-- changeset retail-admin:promo:20250120 (YA APLICADO)
+UPDATE productos 
+SET precio_venta = precio_venta * 0.75
+WHERE categoria_id = 1;</div>
+                    <p>El changeset se aplicó a las 9:00 AM. A las 11:00 AM se dieron cuenta que el margen es negativo para algunos productos.</p>
+                    <p>Durante esas 2 horas, se registraron <strong>15 ventas</strong> de productos electrónicos con los precios con descuento.</p>
                 </div>
                 
                 <div class="workflow-step">
                     <strong>Instrucciones:</strong>
                     <ol style="margin-left: 20px; margin-top: 10px;">
-                        <li>¿Debes hacer rollback o changeset correctivo? Justifica tu respuesta.</li>
-                        <li>Escribe el changeset SQL completo para corregir el problema sin perder datos.</li>
-                        <li>Incluye el rollback de tu changeset correctivo.</li>
-                        <li>Explica cómo verificarías que la corrección funcionó correctamente.</li>
+                        <li>¿Debes hacer rollback del changeset? Justifica tu respuesta considerando las ventas existentes.</li>
+                        <li>Escribe un changeset correctivo que:</li>
+                        <ul>
+                            <li>Preserve las ventas ya realizadas (los clientes pagaron esos precios)</li>
+                            <li>Restablezca los precios originales para futuras ventas</li>
+                            <li>Incluya un rollback de tu changeset correctivo</li>
+                        </ul>
                         <li>¿Qué comando ejecutarías para aplicar tu solución?</li>
+                        <li>¿Cómo verificarías que la corrección fue exitosa?</li>
                     </ol>
                 </div>
                 
                 <div class="success-note" style="margin-top: 20px;">
-                    <h5>💡 PISTA</h5>
-                    <p>Recuerda que debes preservar los datos existentes. Usa el patrón: crear columna nueva → migrar datos → eliminar columna vieja → renombrar.</p>
+                    <h5>💡 RECUERDA</h5>
+                    <p>Las ventas ya realizadas con los precios con descuento NO deben modificarse. Solo los precios futuros deben corregirse.</p>
                 </div>
             </section>
 
             <!-- REFERENCIAS RÁPIDAS -->
             <section class="concept-section">
-                <h3>📋 REFERENCIA RÁPIDA DE COMANDOS</h3>
+                <h3>📋 REFERENCIA RÁPIDA - COMANDOS PARA RETAIL</h3>
                 
                 <div class="example-grid">
                     <div class="rollback-example">
-                        <h5>🏷️ Tags</h5>
-                        <div class="command-example"># Crear tag
-liquibase tag v1.0
+                        <h5>🏷️ Tags en retail_db</h5>
+                        <div class="command-example"># Crear tag antes de promoción
+liquibase tag pre-black-friday-2024
 
-# Rollback a tag
-liquibase rollback v1.0
+# Rollback a tag estable
+liquibase rollback pre-black-friday-2024
 
 # Ver tags
-SELECT * FROM databasechangelog WHERE tag IS NOT NULL;</div>
+SELECT tag, dateexecuted FROM databasechangelog WHERE tag IS NOT NULL;</div>
                     </div>
                     
                     <div class="rollback-example">
-                        <h5>🔢 Conteo</h5>
-                        <div class="command-example"># Revertir último changeset
+                        <h5>🔢 Rollback por conteo</h5>
+                        <div class="command-example"># Revertir último cambio de precio
 liquibase rollbackCount 1
 
-# Revertir últimos 5
-liquibase rollbackCount 5</div>
+# Revertir últimos 3 cambios de inventario
+liquibase rollbackCount 3</div>
                     </div>
                     
                     <div class="rollback-example">
-                        <h5>📅 Fecha</h5>
-                        <div class="command-example"># Revertir hasta fecha
-liquibase rollbackToDate "2024-01-15"
+                        <h5>📅 Rollback por fecha</h5>
+                        <div class="command-example"># Revertir precios a como estaban ayer
+liquibase rollbackToDate "yesterday"
 
-# Revertir hasta hora
-liquibase rollbackToDate "2024-01-15 14:30:00"</div>
+# Revertir catálogo a antes de las 8 AM
+liquibase rollbackToDate "2024-01-20 08:00:00"</div>
                     </div>
                     
                     <div class="rollback-example">
-                        <h5>🔍 Verificación</h5>
+                        <h5>🔍 Verificación rápida</h5>
                         <div class="command-example"># Ver qué se revertiría
-liquibase rollbackCount 1 --output-file=rollback-preview.sql
+liquibase rollbackCount 1 --output-file=preview.sql
 
-# Ver estado actual
-liquibase status --verbose
-
-# Ver historial
-liquibase history</div>
+# Ver precios actuales
+SELECT sku, nombre, precio_venta FROM productos WHERE categoria_id = 1;</div>
                     </div>
                 </div>
             </section>
 
             <!-- CONCLUSIÓN -->
             <section class="best-practice" style="background-color: #e8f5e9; border-left-color: var(--success-color);">
-                <h3>🎯 RESUMEN FINAL</h3>
+                <h3>🎯 RESUMEN PARA SISTEMAS RETAIL</h3>
                 <ul>
-                    <li><strong>Rollback</strong> es una herramienta poderosa pero debe usarse con cuidado</li>
-                    <li><strong>Siempre define rollback</strong> en cada changeset</li>
-                    <li><strong>Usa tags</strong> como puntos de control antes de cambios importantes</li>
-                    <li><strong>En producción, prefiere changesets correctivos</strong> sobre rollbacks</li>
-                    <li><strong>Prueba tus rollbacks</strong> en ambientes no productivos primero</li>
-                    <li><strong>Documenta</strong> tu estrategia de recuperación</li>
+                    <li><strong>Rollback</strong> es poderoso pero ÚSALO CON CUIDADO en producción</li>
+                    <li><strong>Siempre define rollback</strong> en cambios de precio, stock y catálogo</li>
+                    <li><strong>Usa tags</strong> antes de Black Friday, Cyber Monday y promociones importantes</li>
+                    <li><strong>En producción con ventas, prefiere changesets correctivos</strong> sobre rollbacks</li>
+                    <li><strong>Prueba tus rollbacks</strong> en staging antes de afectar clientes reales</li>
+                    <li><strong>Documenta</strong> tu estrategia de recuperación de precios</li>
                 </ul>
-                <p style="margin-top: 20px; text-align: center; font-weight: bold;">¡Dominar los rollbacks te convierte en un profesional más seguro y confiable en la gestión de bases de datos!</p>
+                <p style="margin-top: 20px; text-align: center; font-weight: bold;">¡Dominar los rollbacks te permite gestionar promociones y cambios en retail con confianza y seguridad!</p>
             </section>
 
             <div class="navigation-buttons">
-                <a href="#" class="btn">◀ Lección Anterior: CONTEXTOS Y PRECONDICIONES</a>
+                <a href="#" class="btn">◀ Lección 0: CONSTRUYENDO LA BD RETAIL</a>
                 <a href="#" class="btn btn-secondary">Siguiente Lección: CI/CD CON LIQUIBASE ▶</a>
             </div>
         </main>
@@ -1147,7 +1056,8 @@ liquibase history</div>
                     'VARCHAR', 'INTEGER', 'INT', 'SERIAL', 'TIMESTAMP', 'BOOLEAN',
                     'UUID', 'NOW', 'CURRENT_TIMESTAMP', 'VALUES', 'IN', 'AND', 'OR',
                     'ON', 'CONFLICT', 'DO', 'NOTHING', 'LOAD', 'DATA', 'LOCAL',
-                    'INFILE', 'INTO', 'GRANT', 'REVOKE', 'TRUNCATE', 'CASCADE'
+                    'INFILE', 'INTO', 'GRANT', 'REVOKE', 'TRUNCATE', 'CASCADE',
+                    'TRUE', 'FALSE', 'SKU', 'PRECIO_VENTA', 'PRECIO_COMPRA'
                 ];
                
                 for (let line of lines) {
